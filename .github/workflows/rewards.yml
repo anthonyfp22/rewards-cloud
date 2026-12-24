@@ -1,0 +1,33 @@
+
+name: Microsoft Rewards Tracker
+
+on:
+  schedule:
+    - cron: "0 13 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  daily-check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+
+      - name: Preparar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Ejecutar seguimiento
+        run: python rewards.py
+
+      - name: Guardar progreso
+        run: |
+          git config user.name "Rewards Tracker"
+          git config user.email "actions@github.com"
+          git add rewards-log.json
+          git diff --cached --quiet || git commit -m "Actualizar seguimiento diario"
+          git push
