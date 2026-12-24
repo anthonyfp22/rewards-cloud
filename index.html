@@ -1,0 +1,108 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rewards Cloud</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#0b0e14;color:#f1f4fa;
+ font-family:Arial,sans-serif;padding:22px;
+}
+header{margin:15px 0 28px}
+h1{font-size:27px;margin-bottom:5px}
+.sub{color:#8994a8;font-size:14px}
+.card{
+ background:#151b27;border:1px solid #283144;
+ border-radius:15px;padding:20px;margin-bottom:15px;
+}
+.points{font-size:43px;font-weight:bold;margin:12px 0}
+.green{color:#55d99a}
+small{color:#8994a8}
+h3{margin-top:0}
+button{
+ background:#3478f6;color:white;border:0;
+ padding:13px 17px;border-radius:9px;
+ font-weight:bold;width:100%;margin-top:10px;
+}
+input{
+ background:#0b0e14;color:white;border:1px solid #38445a;
+ padding:13px;border-radius:9px;width:100%;
+ margin-top:10px;
+}
+.task{
+ padding:13px 0;border-bottom:1px solid #293143;
+ display:flex;justify-content:space-between;
+}
+footer{text-align:center;color:#69758a;margin:25px}
+</style>
+</head>
+<body>
+<header>
+ <h1>Rewards Cloud</h1>
+ <div class="sub">Tu centro de seguimiento Microsoft Rewards</div>
+</header>
+
+<div class="card">
+ <small>PUNTOS REGISTRADOS</small>
+ <div class="points" id="points">0</div>
+ <small>Última ejecución: <span id="last">Sin datos</span></small>
+</div>
+
+<div class="card">
+ <h3>Actualizar puntos</h3>
+ <small>Introduce los puntos que muestra tu cuenta Microsoft.</small>
+ <input id="newPoints" type="number" min="0" placeholder="Puntos actuales">
+ <button onclick="savePoints()">Guardar puntos</button>
+</div>
+
+<div class="card">
+ <h3>Actividades diarias</h3>
+ <div class="task">Búsquedas Bing <span>Manual</span></div>
+ <div class="task">Conjunto diario <span>Manual</span></div>
+ <div class="task">Actividades adicionales <span>Manual</span></div>
+ <div class="task">Comprobar saldo <span>Manual</span></div>
+</div>
+
+<div class="card">
+ <h3>Historial de ejecuciones</h3>
+ <div id="history" class="sub">Cargando...</div>
+</div>
+
+<footer>REWARDS CLOUD · Seguimiento personal</footer>
+
+<script>
+const KEY="rewards-cloud-points";
+
+function savePoints(){
+ const value=Number(document.getElementById("newPoints").value);
+ if(!Number.isInteger(value)||value<0)return;
+ localStorage.setItem(KEY,value);
+ document.getElementById("points").textContent=value.toLocaleString("es");
+ document.getElementById("newPoints").value="";
+}
+
+const saved=localStorage.getItem(KEY);
+if(saved!==null){
+ document.getElementById("points").textContent=
+ Number(saved).toLocaleString("es");
+}
+
+fetch("https://raw.githubusercontent.com/anthonyfp22/rewards-cloud/main/rewards-log.json")
+.then(r=>r.json())
+.then(data=>{
+ document.getElementById("last").textContent=data.last_run||"Sin datos";
+ document.getElementById("history").innerHTML=
+ (data.history||[]).slice().reverse().map(x=>
+ `<div class="task"><span>${x.date}</span><span class="green">✓ Ejecutado</span></div>`
+ ).join("")||"Sin ejecuciones";
+})
+.catch(()=>{
+ document.getElementById("history").textContent=
+ "No se pudo consultar el historial.";
+});
+</script>
+</body>
+</html>
