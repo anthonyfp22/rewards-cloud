@@ -3,106 +3,137 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Rewards Cloud</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 *{box-sizing:border-box}
-body{
- margin:0;background:#0b0e14;color:#f1f4fa;
- font-family:Arial,sans-serif;padding:22px;
-}
-header{margin:15px 0 28px}
-h1{font-size:27px;margin-bottom:5px}
-.sub{color:#8994a8;font-size:14px}
-.card{
- background:#151b27;border:1px solid #283144;
- border-radius:15px;padding:20px;margin-bottom:15px;
-}
+body{margin:0;padding:22px;background:#0b0e14;color:#f1f4fa;font-family:Arial}
+header{margin:15px 0 25px}
+h1{font-size:27px}
+.sub,small{color:#8994a8}
+.card{background:#151b27;border:1px solid #283144;border-radius:15px;padding:20px;margin-bottom:15px}
+input{width:100%;padding:13px;margin:8px 0;background:#0b0e14;color:white;border:1px solid #38445a;border-radius:9px}
+button{width:100%;padding:13px;background:#3478f6;color:white;border:0;border-radius:9px;margin-top:9px;font-weight:bold}
+.secondary{background:#293448}
 .points{font-size:43px;font-weight:bold;margin:12px 0}
-.green{color:#55d99a}
-small{color:#8994a8}
-h3{margin-top:0}
-button{
- background:#3478f6;color:white;border:0;
- padding:13px 17px;border-radius:9px;
- font-weight:bold;width:100%;margin-top:10px;
-}
-input{
- background:#0b0e14;color:white;border:1px solid #38445a;
- padding:13px;border-radius:9px;width:100%;
- margin-top:10px;
-}
-.task{
- padding:13px 0;border-bottom:1px solid #293143;
- display:flex;justify-content:space-between;
-}
-footer{text-align:center;color:#69758a;margin:25px}
+#app{display:none}
+#status{color:#55d99a;margin-top:12px;font-size:13px}
 </style>
 </head>
 <body>
 <header>
- <h1>Rewards Cloud</h1>
- <div class="sub">Tu centro de seguimiento Microsoft Rewards</div>
+<h1>Rewards Cloud</h1>
+<div class="sub">Panel personal de Microsoft Rewards</div>
 </header>
 
+<div class="card" id="login">
+<h3>Iniciar sesión</h3>
+<input id="email" type="email" placeholder="Tu correo de Supabase">
+<input id="password" type="password" placeholder="Tu contraseña de Supabase">
+<button onclick="login()">Entrar</button>
+<div id="message" class="sub"></div>
+</div>
+
+<div id="app">
 <div class="card">
- <small>PUNTOS REGISTRADOS</small>
- <div class="points" id="points">0</div>
- <small>Última ejecución: <span id="last">Sin datos</span></small>
+<small>PUNTOS REGISTRADOS</small>
+<div class="points" id="points">0</div>
+<small>Última actualización: <span id="updated">Sin datos</span></small>
 </div>
 
 <div class="card">
- <h3>Actualizar puntos</h3>
- <small>Introduce los puntos que muestra tu cuenta Microsoft.</small>
- <input id="newPoints" type="number" min="0" placeholder="Puntos actuales">
- <button onclick="savePoints()">Guardar puntos</button>
+<h3>Actualizar puntos</h3>
+<small>Introduce el saldo que muestra Microsoft Rewards.</small>
+<input id="newPoints" type="number" min="0" step="1" placeholder="Puntos actuales">
+<button onclick="savePoints()">Guardar en la nube</button>
+<div id="status"></div>
 </div>
 
 <div class="card">
- <h3>Actividades diarias</h3>
- <div class="task">Búsquedas Bing <span>Manual</span></div>
- <div class="task">Conjunto diario <span>Manual</span></div>
- <div class="task">Actividades adicionales <span>Manual</span></div>
- <div class="task">Comprobar saldo <span>Manual</span></div>
+<h3>Actividades diarias</h3>
+<p class="sub">Completa y comprueba estas actividades manualmente:</p>
+<p>□ Conjunto diario</p>
+<p>□ Búsquedas Bing</p>
+<p>□ Actividades adicionales</p>
+<p>□ Revisar saldo</p>
 </div>
 
-<div class="card">
- <h3>Historial de ejecuciones</h3>
- <div id="history" class="sub">Cargando...</div>
+<button class="secondary" onclick="logout()">Cerrar sesión</button>
 </div>
-
-<footer>REWARDS CLOUD · Seguimiento personal</footer>
 
 <script>
-const KEY="rewards-cloud-points";
+const URL="https://wtigqqmatxwumzgrqwtk.supabase.co";
+const KEY="sb_publishable_eMzVj-3tcyL2PeKDcvVjHg_lvmoR_i6";
+const db=window.supabase.createClient(URL,KEY);
+let currentUser=null;
 
-function savePoints(){
+async function login(){
+ const email=document.getElementById("email").value.trim();
+ const password=document.getElementById("password").value;
+ const msg=document.getElementById("message");
+ msg.textContent="Comprobando...";
+ const {data,error}=await db.auth.signInWithPassword({email,password});
+ if(error){msg.textContent="Error: "+error.message;return;}
+ currentUser=data.user;
+ await showApp();
+}
+
+async function showApp(){
+ document.getElementById("login").style.display="none";
+ document.getElementById("app").style.display="block";
+ await loadPoints();
+}
+
+async function loadPoints(){
+ const {data,error}=await db.from("rewards_data")
+ .select("points,updated_at")
+ .eq("user_id",currentUser.id)
+ .maybeSingle();
+
+ if(error){document.getElementById("status").textContent=error.message;return;}
+ if(data){
+  document.getElementById("points").textContent=data.points.toLocaleString("es");
+  document.getElementById("updated").textContent=new Date(data.updated_at).toLocaleString("es");
+ }else{
+  document.getElementById("points").textContent="0";
+  document.getElementById("updated").textContent="Sin datos";
+ }
+}
+
+async function savePoints(){
  const value=Number(document.getElementById("newPoints").value);
- if(!Number.isInteger(value)||value<0)return;
- localStorage.setItem(KEY,value);
- document.getElementById("points").textContent=value.toLocaleString("es");
+ const status=document.getElementById("status");
+ if(!Number.isSafeInteger(value)||value<0){
+  status.textContent="Introduce un número válido.";
+  return;
+ }
+ status.textContent="Guardando...";
+ const {error}=await db.from("rewards_data").upsert({
+  user_id:currentUser.id,
+  points:value,
+  updated_at:new Date().toISOString()
+ },{onConflict:"user_id"});
+ if(error){status.textContent="Error: "+error.message;return;}
  document.getElementById("newPoints").value="";
+ status.textContent="Puntos guardados en la nube.";
+ await loadPoints();
 }
 
-const saved=localStorage.getItem(KEY);
-if(saved!==null){
- document.getElementById("points").textContent=
- Number(saved).toLocaleString("es");
+async function logout(){
+ await db.auth.signOut();
+ currentUser=null;
+ document.getElementById("app").style.display="none";
+ document.getElementById("login").style.display="block";
 }
 
-fetch("https://raw.githubusercontent.com/anthonyfp22/rewards-cloud/main/rewards-log.json")
-.then(r=>r.json())
-.then(data=>{
- document.getElementById("last").textContent=data.last_run||"Sin datos";
- document.getElementById("history").innerHTML=
- (data.history||[]).slice().reverse().map(x=>
- `<div class="task"><span>${x.date}</span><span class="green">✓ Ejecutado</span></div>`
- ).join("")||"Sin ejecuciones";
-})
-.catch(()=>{
- document.getElementById("history").textContent=
- "No se pudo consultar el historial.";
+db.auth.getSession().then(async ({data})=>{
+ if(data.session){
+  currentUser=data.session.user;
+  await showApp();
+ }
 });
 </script>
 </body>
 </html>
+
